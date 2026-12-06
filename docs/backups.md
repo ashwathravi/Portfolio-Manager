@@ -40,7 +40,7 @@ The job runs on `ubuntu-24.04`, not `ubuntu-latest`, so the runner image only ch
 
 The logs show totals only (tables, rows, migrations), never a table's rows: they're public.
 
-**When a run fails**, GitHub emails whoever last changed the workflow's schedule. Check that github.com › Settings › Notifications › Actions has failed workflows turned on. GitHub can also start a scheduled run late or skip it under load, and in a public repository it turns schedules off after 60 days without activity. The production monitor catches those: it opens an issue when no backup has succeeded by 10:00 UTC (`docs/monitoring.md`).
+**When a run fails**, GitHub emails whoever last changed the workflow's schedule. Check that github.com › Settings › Notifications › Actions has failed workflows turned on. GitHub can also start a scheduled run late or skip it under load, and in a public repository it turns schedules off after 60 days without activity. The production monitor catches those: it opens an issue when no backup has succeeded by midnight UTC (`docs/monitoring.md`).
 
 A pull request that changes the backup scripts, the migrations or the workflow runs the same steps against the E2E fixtures, with a throwaway key: dump, encrypt, decrypt, restore and check, then record the run in the fixtures.
 
