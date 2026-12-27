@@ -12,6 +12,7 @@ import {
     assessFreshness,
     assessJob,
     BACKUP_CRON,
+    BACKUP_GRACE_MINUTES,
     BACKUP_JOB,
     buildJobHealthQuery,
     buildSnapshotsThroughQuery,
@@ -227,6 +228,19 @@ describe("assessJob for a job added to a schedule production already ran", () =>
         const friday = at("2026-11-13T22:31:00Z");
         assert.equal(assessJob(ALERTS, summary({ job: "alerts", lastSucceededAt: friday, latestStartedAt: friday, latestStatus: "succeeded" }), now).status, "pending");
         assert.equal(assessJob(ALERTS, summary({ job: "alerts", latestStartedAt: friday, latestStatus: "failed" }), now).status, "pending");
+    });
+
+    test("the backup has until midnight UTC, because GitHub starts its schedule hours late", () => {
+        const backup = JOB_SCHEDULES.find((schedule) => schedule.job === BACKUP_JOB);
+        assert.ok(backup);
+        assert.equal(backup.graceMinutes, BACKUP_GRACE_MINUTES);
+        // Yesterday's run succeeded; today's started 13 hours late, as on 5 December 2026.
+        const yesterday = at("2026-12-04T15:20:00Z");
+        const before = summary({ job: BACKUP_JOB, lastSucceededAt: yesterday, latestStartedAt: yesterday, latestStatus: "succeeded" });
+        assert.equal(assessJob(backup, before, at("2026-12-05T15:00:00Z")).status, "ok");
+        assert.equal(assessJob(backup, before, at("2026-12-05T23:59:59Z")).status, "ok");
+        // No run at all that day is still reported, before the next one falls due.
+        assert.deepEqual(assessJob(backup, before, at("2026-12-06T00:00:00Z")), { job: BACKUP_JOB, status: "late", lastSucceededAt: yesterday.toISOString(), dueSince: "2026-12-05T06:00:00.000Z" });
     });
 
     test("the same on a schedule that runs every day, like the backup's and the SEC job's", () => {
