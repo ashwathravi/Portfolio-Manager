@@ -82,6 +82,13 @@ export const ALPHA_RADAR_CRON = "15 11 * * *";
 /** The job /api/cron/alpha-radar runs (src/lib/alpha-radar/daily-refresh.ts). */
 export const ALPHA_RADAR_JOB_NAME = "alpha-radar";
 
+/**
+ * How long after 06:00 UTC the backup must have succeeded: until midnight
+ * UTC. GitHub starts scheduled workflows late under load, lately by most of a
+ * day, so a tighter deadline reported a backup that ran later that day.
+ */
+export const BACKUP_GRACE_MINUTES = 18 * 60;
+
 /** How long after its hour begins a nightly run must have succeeded. */
 const DAILY_GRACE_MINUTES = 120;
 
@@ -92,8 +99,10 @@ export const JOB_SCHEDULES: readonly JobSchedule[] = [
         return { job, cron: DAILY_JOBS_CRON, graceMinutes: DAILY_GRACE_MINUTES, ...(addedOn ? { addedOn } : {}) };
     }),
     { job: ALPHA_RADAR_JOB_NAME, cron: ALPHA_RADAR_CRON, graceMinutes: 120 },
-    // About ten minutes, after a start GitHub may delay.
-    { job: BACKUP_JOB, cron: BACKUP_CRON, graceMinutes: 240 },
+    // About ten minutes, after a start GitHub may delay: scheduled runs have
+    // started 8 to 13 hours late since late November, so the run has until
+    // midnight UTC (BACKUP_GRACE_MINUTES).
+    { job: BACKUP_JOB, cron: BACKUP_CRON, graceMinutes: BACKUP_GRACE_MINUTES },
 ];
 
 /** A "running" row older than this was cut off (the route stops at five minutes). */
