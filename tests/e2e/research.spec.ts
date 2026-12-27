@@ -765,13 +765,18 @@ test('regression: with example data off, Research shows no example theses or jou
 test('regression: every Research tab fits in its rail', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await gotoAppPage(page, '/research');
-    const cut = await page.getByRole('tablist', { name: 'Research section' }).evaluate((rail) => {
-        const edge = rail.getBoundingClientRect().right;
-        return [...rail.querySelectorAll('[role="tab"]')]
-            .filter((tab) => tab.scrollWidth > tab.clientWidth || tab.getBoundingClientRect().right > edge)
-            .map((tab) => tab.textContent);
-    });
-    expect(cut).toEqual([]);
+    const rail = page.getByRole('tablist', { name: 'Research section' });
+    await page.evaluate(() => document.fonts.ready);
+    // Measure once layout settles (fonts swap in after hydration).
+    await expect(async () => {
+        const cut = await rail.evaluate((el) => {
+            const edge = el.getBoundingClientRect().right;
+            return [...el.querySelectorAll('[role="tab"]')]
+                .filter((tab) => tab.scrollWidth > tab.clientWidth || tab.getBoundingClientRect().right > edge)
+                .map((tab) => tab.textContent);
+        });
+        expect(cut).toEqual([]);
+    }).toPass({ timeout: 5000 });
 });
 
 test.describe('Research theses', () => {

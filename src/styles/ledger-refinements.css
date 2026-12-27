@@ -390,12 +390,12 @@
 .pm-research-tabs {
   display: flex;
   grid-template-columns: none;
-  gap: 2px;
+  gap: 1px;
 }
 .pm-research-tab {
   flex: 1 0 auto;
   gap: 1px;
-  padding: 5px;
+  padding: 5px 3px;
   line-height: 1.15;
   white-space: nowrap;
 }
