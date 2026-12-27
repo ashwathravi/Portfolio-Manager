@@ -10,7 +10,8 @@
  * Layout (desktop):
  *
  *   │ Market value  │ Unrealized gain │ Today P&L │ Positions │ Avg hold │ Concentration │
- *   │ $154,230      │ +$12,450 (8.8%) │ +$1,203   │ 14        │ 284d     │ 47%  top 3    │
+ *   │ $154,230      │ +$12,450        │ +$1,203   │ 14        │ 284d     │ 47%           │
+ *   │               │ +8.8% on cost   │           │           │          │ top 3 names   │
  */
 
 export interface HoldingsSummaryStripProps {
@@ -56,8 +57,9 @@ export function HoldingsSummaryStrip({
             <StripCell label="Market value" value={fmtCurrency0(marketValue)} />
             <StripCell
                 label="Unrealized gain"
-                value={`${fmtSigned0(unrealizedGain)} (${fmtSignedPct(unrealizedGainPct)})`}
+                value={fmtSigned0(unrealizedGain)}
                 valueClass={gainClass}
+                hint={`${fmtSignedPct(unrealizedGainPct)} on cost`}
             />
             <StripCell
                 label="Today P&L"

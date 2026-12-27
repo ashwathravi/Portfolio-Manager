@@ -240,6 +240,17 @@ test.describe('Performance › Attribution', () => {
         await page.goto('/performance/attribution');
     });
 
+    test('regression: each total starts under its label', async ({ page }) => {
+        const cells = page.locator('.pm-perf-attr-total');
+        await expect(cells).toHaveCount(4);
+        const offsets = await cells.evaluateAll((els) => els.map((cell) => [...cell.children].map((child) => {
+            const range = document.createRange();
+            range.selectNodeContents(child);
+            return Math.round(range.getBoundingClientRect().left - cell.getBoundingClientRect().left);
+        })));
+        for (const [label, value] of offsets) expect(Math.abs(value - label)).toBeLessThanOrEqual(2);
+    });
+
     test('is a Performance tab with one heading and labelled example data', async ({ page }) => {
         await expect(page.locator('h1')).toHaveCount(1);
         await expect(page.locator('h1.pm-topbar-title')).toHaveText('Performance');

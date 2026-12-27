@@ -154,7 +154,7 @@ export function storedHistoryAnswer(stored: StoredHistory, window: HistoryWindow
 export class StoredQuoteProvider implements MarketDataProvider {
   /**
    * Symbols this instance has already asked the store to track. Unpriced
-   * symbols are asked for on every refresh (the sidebar polls BTC-USD, which
+   * symbols are asked for on every refresh (a watched BTC-USD, say, which
    * the stock-only ingest never prices), so without this every poll writes.
    */
   private readonly tracked = new Set<string>();

@@ -385,21 +385,19 @@
 .pm-menu-danger { color: var(--pm-danger); }
 .pm-menu-danger:focus { color: var(--pm-danger); }
 
-/* --- Research tabs: one row, label and count inline ----------------------- */
+/* --- Research tabs: one row, the count under its label. Inline counts made
+   the row wider than its rail, which hid Journal and Archive --------------- */
 .pm-research-tabs {
   display: flex;
   grid-template-columns: none;
-  overflow-x: auto;
-  scrollbar-width: none;
+  gap: 1px;
 }
-.pm-research-tabs::-webkit-scrollbar { display: none; }
 .pm-research-tab {
   flex: 1 0 auto;
-  flex-direction: row;
-  gap: 6px;
-  padding: 7px 10px;
+  gap: 1px;
+  padding: 5px 3px;
+  line-height: 1.15;
   white-space: nowrap;
-  font-size: 12.5px;
 }
 .pm-research-tab-count { font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .pm-research-tab.is-active .pm-research-tab-count { color: var(--pm-fg-muted); }

@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { useAccountStorage, useViewerIdentity } from '@/components/providers/IdentityProvider';
 import { useRequestTime } from '@/components/providers/RequestTimeProvider';
 import { alphaRadarQueryKeys } from '@/lib/api/alpha-radar/queries';
+import { useShowSampleData } from '@/lib/hooks/useShowSampleData';
 import { browserImportLimitMessageFor, recordLimitMessageFor } from '@/lib/limits/records';
 import { storageScopeFor } from '@/lib/storage/user-scope';
 import {
@@ -18,6 +19,7 @@ import {
     partitionTheses,
     restoreThesis,
     updateThesis,
+    visibleTheses,
     type Thesis,
     type ThesisCatalyst,
     type ThesisDraft,
@@ -53,7 +55,8 @@ interface ThesisSource {
  * React hook that backs the research workspace: theses in the user's
  * account when the app has a database (launch item i38), otherwise in this
  * browser. Both start from the example theses, dated from the server's
- * request time, so the server render and hydration agree.
+ * request time, so the server render and hydration agree. Untouched
+ * examples are hidden when the user turns example data off.
  */
 export function useThesisStore() {
     const requestTime = useRequestTime();
@@ -137,12 +140,14 @@ export function useThesisStore() {
         [all, ready, refuse, removeThesis],
     );
 
-    const findByTicker = useCallback((ticker: string) => findThesisByTicker(all, ticker), [all]);
+    const showSample = useShowSampleData();
+    const theses = useMemo(() => visibleTheses(all, examples, showSample), [all, examples, showSample]);
+    const findByTicker = useCallback((ticker: string) => findThesisByTicker(theses, ticker), [theses]);
 
-    const { active, archived } = useMemo(() => partitionTheses(all), [all]);
+    const { active, archived } = useMemo(() => partitionTheses(theses), [theses]);
 
     return {
-        theses: all,
+        theses,
         active,
         archived,
         hydrated,
@@ -233,7 +238,7 @@ function useAccountTheses(enabled: boolean, scope: string, examples: Thesis[]): 
         failedMessage: saveFailedMessage,
         // Alpha Radar ranks a filer's changes with these (launch item i61).
         dependents: [alphaRadarQueryKeys.allChanges()],
-        loadFailedMessage: "Couldn't load your theses. Showing examples only.",
+        loadFailedMessage: "Couldn't load your theses. Reload to try again.",
     });
 
     const all = useMemo(

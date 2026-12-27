@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import type { JournalEntry } from "@/lib/research/journal";
+import { SampleTag } from "@/components/data-display/SampleTag";
+import { isExampleJournalEntry, type JournalEntry } from "@/lib/research/journal";
 import type { Thesis } from "@/lib/research/thesis";
 
 /**
@@ -28,6 +29,7 @@ export function JournalDetailPane({
                         {entry.outcome !== "pending" && (
                             <span className={`pm-journal-outcome pm-journal-outcome-${entry.outcome}`}>{entry.outcome}</span>
                         )}
+                        {isExampleJournalEntry(entry) && <SampleTag />}
                     </div>
                     <h2 className="pm-card-title pm-thesis-detail-title">{entry.decision}</h2>
                     <p className="pm-card-subtitle">

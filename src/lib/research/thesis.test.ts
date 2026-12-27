@@ -9,8 +9,10 @@ import {
     findThesisByTicker,
     getDefaultTheses,
     partitionTheses,
+    rebaseSeedTheses,
     restoreThesis,
     updateThesis,
+    visibleTheses,
     type Thesis,
     type ThesisDraft,
 } from './thesis.ts';
@@ -290,5 +292,35 @@ describe('seed theses', () => {
     test('seed copy no longer pins stale calendar years', () => {
         const text = JSON.stringify(SEEDS.map(({ description, hypothesis, bullCase, bearCase, catalysts }) => ({ description, hypothesis, bullCase, bearCase, catalysts: catalysts.map((c) => c.title) })));
         assert.doesNotMatch(text, /\b(2023|2024|2025)\b|FY2[345]/);
+    });
+});
+
+describe('visibleTheses', () => {
+    const NOW = Date.parse('2026-10-23T15:00:00Z');
+    const examples = getDefaultTheses(NOW);
+    const [first] = examples;
+
+    test('shows everything while example data is on', () => {
+        assert.deepEqual(visibleTheses(examples, examples, true), examples);
+    });
+
+    test('hides untouched examples, whatever day they were dated from or order their fields came in', () => {
+        const older = rebaseSeedTheses(examples, NOW - 30 * 86_400_000);
+        assert.deepEqual(visibleTheses(older, examples, false), []);
+        const reordered = Object.fromEntries(Object.entries(first).reverse()) as unknown as Thesis;
+        assert.deepEqual(visibleTheses([reordered], examples, false), []);
+    });
+
+    test('hides an example that was only archived', () => {
+        assert.deepEqual(visibleTheses(archiveThesis(examples, first.id), examples, false), []);
+    });
+
+    test('keeps the user\'s own theses and examples they rewrote or added to', () => {
+        const own = { ...first, id: 'thesis-user-1' };
+        const rewritten = { ...first, hypothesis: 'My own view' };
+        const added = { ...first, catalysts: [...first.catalysts, { id: 'mine', title: 'Earnings', date: '2026-11-01', impact: 'high' as const }] };
+        for (const thesis of [own, rewritten, added]) {
+            assert.deepEqual(visibleTheses([thesis], examples, false), [thesis]);
+        }
     });
 });

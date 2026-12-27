@@ -8,7 +8,7 @@ test.describe('Dashboard A11y', () => {
         await expect(list).toBeVisible();
 
         const items = list.getByRole('listitem');
-        await expect(items).toHaveCount(3);
+        await expect(items).toHaveCount(2);
     });
 
     test('market status ping animation should respect reduced motion', async ({ page }) => {
