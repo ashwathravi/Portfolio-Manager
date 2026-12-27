@@ -625,6 +625,18 @@ test.describe('Holdings today P&L', () => {
         await expect(aaplToday(page)).toHaveText('—');
     });
 
+    test('regression: the unrealized gain shows whole at 1440px, its percentage under it', async ({ page }) => {
+        test.skip(!databaseAuthEnabled, 'the fixture positions are in the database');
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await page.route('**/api/market-data/quotes**', (route) => route.fulfill({ status: 200, json: { data: [] } }));
+        await gotoAppPage(page, '/portfolios/holdings');
+        const cell = page.locator('.pm-summary-cell').filter({ hasText: 'Unrealized gain' });
+        const amount = cell.locator('.pm-summary-value');
+        await expect(amount).toHaveText('+$65,808');
+        await expect(cell.locator('.pm-summary-hint')).toHaveText('+15.7% on cost');
+        expect(await amount.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    });
+
     test('with holdings: today\'s closing change is today\'s P&L', async ({ page }) => {
         await page.route('**/api/market-data/quotes**', (route) => route.fulfill({ status: 200, json: aaplQuote(new Date().toISOString()) }));
         await gotoAppPage(page, '/portfolios/holdings');
