@@ -14,7 +14,7 @@ import { isTodaysQuote } from "@/lib/markets/quote-session";
  *   - a live green dot with a ping pulse when NYSE is in regular session,
  *     a muted dot when it's closed
  *   - the current Eastern-time clock (ticks every 30s)
- *   - three index rows (S&P 500, Nasdaq 100, BTC) with signed percent delta
+ *   - two index rows (S&P 500, Nasdaq 100) with signed percent delta
  *
  * Indices use the shared `useAutoRefreshQuotes` hook so they stay in sync
  * with the user's configured `marketDataRefreshSeconds` preference and
@@ -23,8 +23,7 @@ import { isTodaysQuote } from "@/lib/markets/quote-session";
  * Symbols:
  *   SPY  → S&P 500 ETF proxy (every provider supports it)
  *   QQQ  → Nasdaq 100 ETF proxy
- *   BTC-USD → Bitcoin. Some provider tiers don't return a crypto quote;
- *             we show `—` in that case rather than failing the whole card.
+ * No crypto row: neither price source covers it, so it could only show `—`.
  */
 
 interface IndexRow {
@@ -35,7 +34,6 @@ interface IndexRow {
 const INDICES: readonly IndexRow[] = [
     { label: "S&P", symbol: "SPY" },
     { label: "NDX", symbol: "QQQ" },
-    { label: "BTC", symbol: "BTC-USD" },
 ] as const;
 
 const INDEX_SYMBOLS = INDICES.map((i) => i.symbol);

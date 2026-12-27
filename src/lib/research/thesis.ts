@@ -432,3 +432,34 @@ export function getDefaultTheses(now: number = Date.now()): Thesis[] {
     }
     return defaultThesesCache.theses;
 }
+
+/** The thesis with its dates taken out: example theses are dated from the day they were shown. */
+function withoutDates(thesis: Thesis) {
+    // Field by field: a thesis read back from the account has its keys in another order.
+    return JSON.stringify([
+        thesis.id, thesis.ticker, thesis.companyName, thesis.title, thesis.description, thesis.type, thesis.status,
+        thesis.conviction, thesis.targetPrice, thesis.currentPrice ?? null, thesis.timeHorizon, thesis.tags,
+        thesis.hypothesis, thesis.bullCase, thesis.bearCase, thesis.healthScore,
+        thesis.catalysts.map((c) => [c.id, c.title, c.impact]),
+        thesis.linkedEvidence.map((e) => [e.id, e.title, e.type, e.url ?? null]),
+    ]);
+}
+
+/** Whether two theses say the same thing, whatever day they were dated from. */
+export function sameThesisContent(a: Thesis, b: Thesis): boolean {
+    return withoutDates(a) === withoutDates(b);
+}
+
+/**
+ * Examples are hidden when the user turns example data off. An example the
+ * user has rewritten or added to stays, so no work of theirs disappears;
+ * one they only archived or restored is still just an example.
+ */
+export function visibleTheses(list: readonly Thesis[], examples: readonly Thesis[], showSample: boolean): Thesis[] {
+    if (showSample) return [...list];
+    const byId = new Map(examples.map((example) => [example.id, example]));
+    return list.filter((thesis) => {
+        const example = byId.get(thesis.id);
+        return !example || !sameThesisContent({ ...thesis, status: example.status }, example);
+    });
+}

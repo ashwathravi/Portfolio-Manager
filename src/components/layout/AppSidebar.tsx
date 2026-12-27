@@ -53,7 +53,6 @@ import { SidebarUserFooter } from './SidebarUserFooter';
  *   │  ● Market open     9:42 AM ET              │
  *   │  S&P  +0.42%                               │
  *   │  NDX  +0.18%                               │
- *   │  BTC  +1.30%                               │
  *   ├─ User footer ──────────────────────────────┤
  *   │  [AR]  Ashwath Ravichandran   ⋯           │
  *   │        Pro · 3 accounts                    │

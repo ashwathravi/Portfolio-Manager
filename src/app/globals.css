@@ -2806,6 +2806,8 @@
 }
 
 .pm-perf-readout-val {
+  /* Under its label: .num alone would push it to the cell's right edge. */
+  text-align: left;
   font-size: 18px;
   font-weight: 700;
   font-family: var(--pm-font-mono, monospace);
@@ -3348,6 +3350,13 @@
   display: flex;
   justify-content: flex-end;
   gap: 6px;
+}
+
+/* Quiet until pointed at: every entry has one, so it can't be solid red. */
+.pm-journal-delete:hover,
+.pm-journal-delete:focus-visible {
+  color: var(--pm-danger);
+  border-color: var(--pm-danger);
 }
 
 .pm-btn-sm {

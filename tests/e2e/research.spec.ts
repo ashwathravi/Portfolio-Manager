@@ -668,6 +668,22 @@ test.describe('Research journal', () => {
         await expect(pane.getByRole('region', { name: 'Linked thesis' })).toBeVisible();
     });
 
+    test('example entries are labelled Sample, and an edited one is not', async ({ page }) => {
+        const list = page.locator('.pm-research-list');
+        const pane = page.locator('.pm-research-pane');
+        await expect(list.getByTestId('sample-tag')).toHaveCount(4);
+        await list.getByRole('button', { name: /Maintaining position through earnings/ }).click();
+        await expect(pane.getByTestId('sample-tag')).toBeVisible();
+
+        await pane.getByRole('button', { name: 'Edit' }).click();
+        const dialog = page.getByRole('dialog');
+        await dialog.getByPlaceholder('e.g. Opened position with 20 shares').fill('Trimmed ahead of earnings');
+        await dialog.getByRole('button', { name: 'Save Changes' }).click();
+        await expect(pane.getByRole('heading', { level: 2 })).toHaveText('Trimmed ahead of earnings');
+        await expect(pane.getByTestId('sample-tag')).toHaveCount(0);
+        await expect(list.getByTestId('sample-tag')).toHaveCount(3);
+    });
+
     test('the entry form stops at what the account keeps', async ({ page }) => {
         await page.getByRole('button', { name: 'New entry' }).click();
         const dialog = page.getByRole('dialog');
@@ -723,6 +739,39 @@ test.describe('Research journal', () => {
         await expect(list.getByRole('button', { name: /Reduced position by 25 shares/ })).toBeVisible();
         await expect(list.getByRole('button', { name: /Increased position by 50 shares/ })).toHaveCount(0);
     });
+});
+
+test('regression: with example data off, Research shows no example theses or journal entries', async ({ page, context }) => {
+    await signInAsFreshUser(context);
+    await gotoAppPage(page, '/settings');
+    const card = page.getByTestId('example-data-card');
+    const toggle = card.getByRole('checkbox');
+    await expect(toggle).toBeChecked();
+    await clickUntil(card.locator('label.pm-switch'), async () => {
+        await expect(toggle).not.toBeChecked({ timeout: 1000 });
+    });
+
+    await gotoAppPage(page, '/research');
+    const list = page.locator('.pm-research-list');
+    await expect(list).toContainText('No active theses');
+    await expect(page.locator('.pm-research-pane')).toContainText('No theses yet');
+    await selectAppTab(page, 'Archive');
+    await expect(list).toContainText('Nothing archived yet');
+    await selectAppTab(page, 'Journal');
+    await expect(list).toContainText('No entries yet');
+    await expect(page.getByTestId('sample-tag')).toHaveCount(0);
+});
+
+test('regression: every Research tab fits in its rail', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await gotoAppPage(page, '/research');
+    const cut = await page.getByRole('tablist', { name: 'Research section' }).evaluate((rail) => {
+        const edge = rail.getBoundingClientRect().right;
+        return [...rail.querySelectorAll('[role="tab"]')]
+            .filter((tab) => tab.scrollWidth > tab.clientWidth || tab.getBoundingClientRect().right > edge)
+            .map((tab) => tab.textContent);
+    });
+    expect(cut).toEqual([]);
 });
 
 test.describe('Research theses', () => {

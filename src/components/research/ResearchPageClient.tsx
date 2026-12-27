@@ -11,7 +11,7 @@ import { describeQuote } from "@/lib/markets/quote-label";
 import { useThesisStore } from "@/lib/research/useThesisStore";
 import { useJournalStore } from "@/lib/research/useJournalStore";
 import type { Thesis, ThesisDraft } from "@/lib/research/thesis";
-import type { JournalEntry } from "@/lib/research/journal";
+import { isExampleJournalEntry, type JournalEntry } from "@/lib/research/journal";
 import type { Quote } from "@/types/market-data";
 import { useWatchlist } from "@/lib/research/useWatchlist";
 import { distanceToEntryPct, type WatchItem } from "@/lib/research/watchlist";
@@ -321,6 +321,11 @@ export function ResearchPageClient() {
                         {tab === "journal" && (
                             <JournalColumn
                                 list={journalFiltered}
+                                emptyLabel={
+                                    journalEntries.length === 0
+                                        ? "No entries yet. Click New entry to write one."
+                                        : "No journal entries match."
+                                }
                                 thesesById={thesesById}
                                 selectedId={selectedJournal?.id ?? null}
                                 onSelect={setSelectedJournalId}
@@ -348,8 +353,12 @@ export function ResearchPageClient() {
                             />
                         ) : (
                             <EmptyPane
-                                title="Select a thesis"
-                                body="Pick a thesis on the left to see its hypothesis, catalysts, and evidence breakdown."
+                                title={theses.length === 0 ? "No theses yet" : "Select a thesis"}
+                                body={
+                                    theses.length === 0
+                                        ? "Write down why you own a position and what would prove you wrong. Use New thesis to write the first one."
+                                        : "Pick a thesis on the left to see its hypothesis, catalysts, and evidence breakdown."
+                                }
                             />
                         )
                     ) : tab === "watchlist" ? (
@@ -574,6 +583,7 @@ function WatchlistColumn({
 
 function JournalColumn({
     list,
+    emptyLabel,
     thesesById,
     selectedId,
     onSelect,
@@ -581,6 +591,7 @@ function JournalColumn({
     onDelete,
 }: {
     list: JournalEntry[];
+    emptyLabel: string;
     thesesById: Map<string, Thesis>;
     selectedId: string | null;
     onSelect: (id: string) => void;
@@ -588,7 +599,7 @@ function JournalColumn({
     onDelete: (entry: JournalEntry) => void;
 }) {
     if (list.length === 0) {
-        return <div className="pm-research-empty-hint">No journal entries match.</div>;
+        return <div className="pm-research-empty-hint">{emptyLabel}</div>;
     }
     return (
         <>
@@ -624,6 +635,7 @@ function JournalColumn({
                                         {entry.outcome}
                                     </span>
                                 )}
+                                {isExampleJournalEntry(entry) && <SampleTag />}
                             </span>
                             <span className="pm-journal-date">
                                 {new Date(entry.date).toLocaleDateString("en-US", {
@@ -651,7 +663,7 @@ function JournalColumn({
                             </button>
                             <button
                                 type="button"
-                                className="pm-btn pm-btn-ghost pm-btn-sm pm-btn-danger"
+                                className="pm-btn pm-btn-ghost pm-btn-sm pm-journal-delete"
                                 onClick={() => onDelete(entry)}
                                 aria-label={`Delete journal entry for ${entry.ticker}`}
                             >

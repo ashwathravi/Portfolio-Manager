@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { useAccountStorage, useViewerIdentity } from '@/components/providers/IdentityProvider';
+import { useShowSampleData } from '@/lib/hooks/useShowSampleData';
 import { browserImportLimitMessageFor, recordLimitMessageFor } from '@/lib/limits/records';
 import { storageScopeFor } from '@/lib/storage/user-scope';
 import {
@@ -11,6 +12,7 @@ import {
     deleteJournalEntry,
     sortJournalEntries,
     updateJournalEntry,
+    visibleJournalEntries,
     type JournalDraft,
     type JournalEntry,
 } from './journal';
@@ -44,7 +46,8 @@ interface JournalSource {
  * React hook backing the decision journal: in the user's account when the
  * app has a database (launch item i38), otherwise in this browser. Both
  * start from the example entries, so the server render and first paint
- * agree.
+ * agree. Untouched examples are hidden when the user turns example data
+ * off.
  */
 export function useJournalStore() {
     const inAccount = useAccountStorage();
@@ -89,7 +92,8 @@ export function useJournalStore() {
         [all, ready, refuse, removeEntry],
     );
 
-    const sorted = useMemo(() => sortJournalEntries(all), [all]);
+    const showSample = useShowSampleData();
+    const sorted = useMemo(() => sortJournalEntries(visibleJournalEntries(all, showSample)), [all, showSample]);
 
     return { entries: sorted, hydrated, create, update, remove };
 }
@@ -166,7 +170,7 @@ function useAccountJournal(enabled: boolean, scope: string): JournalSource {
         send: (id, w, order) => sendJournalWrite(id, w, order),
         apply: applyJournalWrite,
         failedMessage: saveFailedMessage,
-        loadFailedMessage: "Couldn't load your journal. Showing examples only.",
+        loadFailedMessage: "Couldn't load your journal. Reload to try again.",
     });
 
     const all = useMemo(

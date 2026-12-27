@@ -8,7 +8,7 @@ import type { WriteOrder } from '@/lib/validators/research-ids';
 import { removeUserValue, writeUserValue } from '@/lib/storage/user-scope';
 
 import { accountRequest, importInBatches, importOnce, sendRecordWrite, type Fetch } from './accountWrites';
-import type { JournalEntry } from './journal';
+import { sameJournalEntry, type JournalEntry } from './journal';
 import { JOURNAL_STORAGE_KEY, loadJournalFromStorage } from './journalStorage';
 import type { StoredJournal } from './server/journal';
 
@@ -102,11 +102,6 @@ export function toJournalEntryInput(entry: JournalEntry, { now, dismissed = fals
     return parsed.success ? parsed.data : null;
 }
 
-function sameEntry(a: JournalEntry, b: JournalEntry): boolean {
-    return a.date === b.date && a.type === b.type && a.ticker === b.ticker && a.decision === b.decision
-        && a.rationale === b.rationale && a.outcome === b.outcome && (a.thesisId ?? null) === (b.thesisId ?? null);
-}
-
 /**
  * What to send from a journal this browser kept: the user's entries (edited
  * examples included) and a dismissal for each example they deleted. An
@@ -125,7 +120,7 @@ export function journalImportItems(
         if (seen.has(entry.id)) return [];
         seen.add(entry.id);
         const example = byId.get(entry.id);
-        if (example && sameEntry(entry, example)) return [];
+        if (example && sameJournalEntry(entry, example)) return [];
         const input = toJournalEntryInput(entry, { now });
         // Text the browser allowed but the account doesn't (or an entry it can't store at all).
         if (!input || input.decision.length < entry.decision.trim().length || input.rationale.length < entry.rationale.trim().length

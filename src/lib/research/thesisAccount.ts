@@ -5,7 +5,7 @@ import { removeUserValue, writeUserValue } from '@/lib/storage/user-scope';
 import { accountRequest, importInBatches, importOnce, sendRecordWrite, type Fetch } from './accountWrites';
 import type { StoredTheses } from './server/theses';
 import { THESIS_STORAGE_KEY, loadThesesFromStorage } from './storage';
-import type { Thesis, ThesisCatalyst, ThesisEvidence } from './thesis';
+import { sameThesisContent, type Thesis, type ThesisCatalyst, type ThesisEvidence } from './thesis';
 
 /**
  * Theses in the user's account (launch item i38), for `useThesisStore` when
@@ -204,17 +204,6 @@ export function childLimitMessage(thesis: Pick<Thesis, 'catalysts' | 'linkedEvid
         : null;
 }
 
-/** The thesis with its dates taken out: example theses are dated from the day they were shown. */
-function withoutDates(thesis: Thesis) {
-    return JSON.stringify({
-        ...thesis,
-        dateCreated: undefined,
-        dateUpdated: undefined,
-        catalysts: thesis.catalysts.map((c) => ({ ...c, date: undefined })),
-        linkedEvidence: thesis.linkedEvidence.map((e) => ({ ...e, date: undefined })),
-    });
-}
-
 /**
  * What to send from theses this browser kept: the user's own (edited
  * examples included) and a dismissal for each example they deleted.
@@ -234,7 +223,7 @@ export function thesisImportItems(
         if (seen.has(thesis.id)) return [];
         seen.add(thesis.id);
         const example = byId.get(thesis.id);
-        if (example && withoutDates(thesis) === withoutDates(example)) return [];
+        if (example && sameThesisContent(thesis, example)) return [];
         const input = toThesisInput(thesis, { now, report });
         if (!input) report.shortened = true;
         return input ? [input] : [];

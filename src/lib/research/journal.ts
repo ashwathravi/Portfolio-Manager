@@ -150,3 +150,22 @@ const EXAMPLE_IDS = new Set(DEFAULT_JOURNAL_ENTRIES.map((entry) => entry.id));
 export function isExampleJournalId(id: string): boolean {
     return EXAMPLE_IDS.has(id);
 }
+
+export function sameJournalEntry(a: JournalEntry, b: JournalEntry): boolean {
+    return a.date === b.date && a.type === b.type && a.ticker === b.ticker && a.decision === b.decision
+        && a.rationale === b.rationale && a.outcome === b.outcome && (a.thesisId ?? null) === (b.thesisId ?? null);
+}
+
+/**
+ * Whether `entry` is an example as written (shown with a "Sample" tag).
+ * One the user has edited is theirs, as on the watchlist.
+ */
+export function isExampleJournalEntry(entry: JournalEntry): boolean {
+    const example = DEFAULT_JOURNAL_ENTRIES.find((e) => e.id === entry.id);
+    return example !== undefined && sameJournalEntry(entry, example);
+}
+
+/** Examples are hidden when the user turns example data off; their own entries never are. */
+export function visibleJournalEntries(list: readonly JournalEntry[], showSample: boolean): JournalEntry[] {
+    return showSample ? [...list] : list.filter((entry) => !isExampleJournalEntry(entry));
+}

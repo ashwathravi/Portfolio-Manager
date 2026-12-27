@@ -5,8 +5,10 @@ import {
     DEFAULT_JOURNAL_ENTRIES,
     deleteJournalEntry,
     filterJournalByThesis,
+    isExampleJournalEntry,
     sortJournalEntries,
     updateJournalEntry,
+    visibleJournalEntries,
     type JournalDraft,
     type JournalEntry,
 } from './journal.ts';
@@ -120,5 +122,22 @@ describe('filterJournalByThesis', () => {
     test('returns empty array when nothing is linked', () => {
         const result = filterJournalByThesis(DEFAULT_JOURNAL_ENTRIES, 'missing-thesis');
         assert.deepStrictEqual(result, []);
+    });
+});
+
+describe('example entries', () => {
+    const mine = createJournalEntry({ type: 'entry', ticker: 'amd', decision: 'Bought', rationale: 'Demand' }, { id: 'mine' });
+    const edited = { ...DEFAULT_JOURNAL_ENTRIES[0], decision: 'What I really did' };
+
+    test('an example counts as one until it is edited', () => {
+        assert.ok(DEFAULT_JOURNAL_ENTRIES.every(isExampleJournalEntry));
+        assert.equal(isExampleJournalEntry(edited), false);
+        assert.equal(isExampleJournalEntry(mine), false);
+    });
+
+    test('with example data off, only the user\'s entries and edited examples show', () => {
+        const list = [mine, edited, ...DEFAULT_JOURNAL_ENTRIES.slice(1)];
+        assert.deepEqual(visibleJournalEntries(list, false), [mine, edited]);
+        assert.deepEqual(visibleJournalEntries(list, true), list);
     });
 });
