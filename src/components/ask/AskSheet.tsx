@@ -17,6 +17,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { RotateCcw, X } from 'lucide-react';
+import { SampleGate } from '@/components/data-display/SampleGate';
 import { useAccountStorage } from '@/components/providers/IdentityProvider';
 import type { AskMessage, AskWriter } from '@/lib/ask/types';
 import {
@@ -42,7 +43,7 @@ export interface AskSheetProps {
     initialQuestion?: string | null;
 }
 
-/** A worked example for the empty state, labelled as one. */
+/** A worked example for the empty state, labelled as one and shown only with example data on. */
 const EXAMPLE = {
     question: 'Am I overexposed to AI?',
     answer: 'Current sector exposure is led by Tech at 87.2% of NAV.',
@@ -253,12 +254,14 @@ export function AskSheet({ onClose, variant = 'sheet', initialQuestion = null }:
                 {mounted && messages.length === 0 && (
                     <div className="pm-ask-empty" data-testid="ask-empty">
                         <p className="pm-ask-empty-title">Ask about your book in plain words.</p>
-                        <div className="pm-ask-example" data-testid="ask-example">
-                            <p className="pm-ask-example-q">
-                                <span className="pm-sample-tag">Example</span> {EXAMPLE.question}
-                            </p>
-                            <p className="pm-ask-example-a">{EXAMPLE.answer}</p>
-                        </div>
+                        <SampleGate>
+                            <div className="pm-ask-example" data-testid="ask-example">
+                                <p className="pm-ask-example-q">
+                                    <span className="pm-sample-tag">Example</span> {EXAMPLE.question}
+                                </p>
+                                <p className="pm-ask-example-a">{EXAMPLE.answer}</p>
+                            </div>
+                        </SampleGate>
                         <p className="pm-ask-empty-sub">Pick a prompt below or type your own.</p>
                     </div>
                 )}
