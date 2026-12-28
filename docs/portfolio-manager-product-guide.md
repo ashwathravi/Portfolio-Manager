@@ -379,7 +379,8 @@ Options rules:
 
 - Option trades require thesis context.
 - Max-loss acknowledgement is required.
-- Short option flow is not supported in v1.
+- Selling options from the Trade page is not supported in v1.
+- A written call you hold is within policy when shares of the same stock in the same account cover it (100 per contract); its premium was received, so it doesn't count as premium at risk. Any other written option is a breach: its loss isn't modeled.
 - Speculative/options exposure should stay inside configured caps.
 
 ## Ask Ledger

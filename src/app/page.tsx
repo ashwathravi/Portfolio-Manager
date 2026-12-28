@@ -24,7 +24,7 @@ import { requirePageUserId } from '@/lib/auth/request-user';
 import { loadQuotes } from '@/lib/services/market-data-service';
 import { buildDashboardPortfoliosQuery, buildUserTransactionsQuery } from '@/lib/portfolio-repository';
 import { toActivityRows, type TransactionRowInput } from '@/lib/portfolio/activity';
-import { toOptionRiskPosition, type LoadedOptionPosition } from '@/lib/portfolio/option-positions';
+import { accountShares, toOptionRiskPositions, type LoadedOptionPosition } from '@/lib/portfolio/option-positions';
 import { loadOptionPositions } from '@/lib/portfolio/option-positions-store';
 import { outsideForToday } from '@/lib/portfolio/net-worth';
 import { loadNetWorthItems, readNetWorthItemsForPage } from '@/lib/portfolio/net-worth-items';
@@ -170,7 +170,7 @@ export default async function Today() {
     profiles,
     activity,
     theses,
-    options: optionPositions.map(toOptionRiskPosition),
+    options: toOptionRiskPositions(optionPositions, accountShares(allPortfolios)),
     asOf: new Date(),
   });
   // Measured as of now: the trading-activity window ends today, not at the last trade.

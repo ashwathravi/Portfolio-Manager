@@ -27,7 +27,7 @@ import { HoldingsFullTable, type HoldingsTableRow, type SmallPositionsTableGroup
 import { HoldingsSummaryStrip } from "./HoldingsSummaryStrip";
 import { OptionsRiskLedgerCard } from "./OptionsRiskLedgerCard";
 import type { OptionThesisOption } from "./OptionPositionDialog";
-import { toOptionRiskPosition, type LoadedOptionPosition } from "@/lib/portfolio/option-positions";
+import { toOptionRiskPosition, type AccountShares, type LoadedOptionPosition } from "@/lib/portfolio/option-positions";
 import { isTodaysQuote } from "@/lib/markets/quote-session";
 import { useEasternDate } from "@/lib/hooks/useEasternDate";
 import { combineBySymbol, hasSymbolInSeveralAccounts, type HoldingsRowView } from "@/lib/holdings/combine";
@@ -238,6 +238,11 @@ export function HoldingsPageClient({
         () => optionPositions.reduce((sum, position) => sum + optionNetValue(toOptionRiskPosition(position)), 0),
         [optionPositions],
     );
+    // The shares each account holds, to tell a covered call from an uncovered one.
+    const optionCover = useMemo<AccountShares[]>(
+        () => holdings.map(({ accountId, symbol, quantity }) => ({ portfolioId: accountId, symbol, quantity })),
+        [holdings],
+    );
     // As policyPortfolioValue measures it for Today and Trade: holdings
     // (those valued by hand too), cash and options together.
     const totalPolicyValue = summary.marketValue + handValuedTotal + cashTotal + optionsNetValue;
@@ -299,6 +304,7 @@ export function HoldingsPageClient({
     const ledger = (
         <OptionsRiskLedgerCard
             positions={optionPositions}
+            shares={optionCover}
             totalPortfolioValue={totalPolicyValue}
             liquidNetWorth={totalPolicyValue}
             accounts={importAccounts}
