@@ -527,6 +527,28 @@ describe('PolygonMassiveAdapter', () => {
       assert.deepEqual(await provider.getHistoricalPrices('AAPL', '1M'), bars);
     });
 
+    test('regression: since 23/5 trading a daily bar stamped 9 PM ET the evening before keeps its trading day', async () => {
+      const row = (t: string) => ({ t: Date.parse(t), o: 1, h: 2, l: 0.5, c: 1.5, v: 10 });
+      const { fetch } = fakeFetch(() => ({
+        body: {
+          status: 'OK',
+          results: [
+            row('2026-12-04T05:00:00Z'), // Friday, stamped midnight ET
+            row('2026-12-07T02:00:00Z'), // Monday, stamped Sunday 9 PM EST
+            row('2026-12-24T02:00:00Z'), // Thursday, stamped Wednesday 9 PM EST
+            row('2027-07-01T01:00:00Z'), // Thursday, stamped Wednesday 9 PM EDT
+          ],
+        },
+      }));
+      const { bars } = await adapter(fetch).getDailyHistory('AAPL', '2Y');
+      assert.deepEqual(bars.map((bar) => bar.timestamp), [
+        '2026-12-04T05:00:00.000Z',
+        '2026-12-07T05:00:00.000Z',
+        '2026-12-24T05:00:00.000Z',
+        '2027-07-01T04:00:00.000Z',
+      ]);
+    });
+
     test('regression (x22): 1D and 5D are the last one and five sessions of daily bars, not a year', async () => {
       // Eight sessions, oldest first; the request window has room to spare.
       const days = ['2026-06-23', '2026-06-24', '2026-06-25', '2026-06-26', '2026-06-29', '2026-06-30', '2026-07-01', '2026-07-02'];

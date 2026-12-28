@@ -13,7 +13,9 @@ export interface TopHoldingsRow {
     name: string;
     quantity: number;
     avgCost: number;
+    /** 0 when nothing has priced it yet. */
     currentPrice: number;
+    /** At its price, or at cost without one. */
     marketValue: number;
 }
 
@@ -59,8 +61,9 @@ export interface TopHoldings {
 
 /**
  * The `limit` largest holdings by value, with each one's share of them all.
- * A ticker row is priced at its quote, else at the server's price; a
- * holding valued by hand counts at its value, with no today's move, and a
+ * A ticker row is priced at its quote, else at the server's price; without
+ * either it counts at the server's value, its cost, as on Holdings and
+ * Accounts, with no return claimed. A holding valued by hand counts at its value, with no today's move, and a
  * total return only when it has a cost.
  */
 export function topHoldings(
@@ -71,15 +74,16 @@ export function topHoldings(
 ): TopHoldings {
     const priced = rows.map((r) => {
         const quote = quoteFor(r.symbol);
-        const price = quote && Number.isFinite(quote.price) ? quote.price : r.currentPrice;
+        const price = quote && Number.isFinite(quote.price) && quote.price > 0 ? quote.price : r.currentPrice;
+        const hasPrice = price > 0;
         return {
             id: r.id,
             symbol: r.symbol,
             name: r.name,
             quantity: r.quantity,
-            marketValue: r.quantity * price,
+            marketValue: hasPrice ? r.quantity * price : r.marketValue,
             todayChangePercent: quote?.todayChangePercent ?? null,
-            totalReturnPercent: r.avgCost > 0 ? ((price - r.avgCost) / r.avgCost) * 100 : 0,
+            totalReturnPercent: !hasPrice ? null : r.avgCost > 0 ? ((price - r.avgCost) / r.avgCost) * 100 : 0,
             handValued: false,
         };
     });

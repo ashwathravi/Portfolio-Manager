@@ -334,6 +334,23 @@ function safeTimestamp(ms: unknown): string {
   return isNaN(d.getTime()) ? new Date().toISOString() : d.toISOString();
 }
 
+/** When a trading day starts since 23/5 trading: 9:00 PM ET the evening before. */
+const TRADING_DAY_START_HOUR = 21;
+
+/**
+ * The start of the trading day a daily bar covers, at midnight ET. Up to
+ * December 4, 2026 Massive stamps a daily bar with exactly that. Since 23/5
+ * trading began (December 7) it stamps the day's start, 9:00 PM ET the
+ * evening before, which read as a calendar date is a day early.
+ */
+export function dailyBarStart(ms: number): Date {
+  const at = new Date(ms);
+  if (Number.isNaN(at.getTime())) return at;
+  const { hour, date } = getEasternParts(at);
+  if (hour < TRADING_DAY_START_HOUR) return at;
+  return easternDateTime(minusDays(date, -1), 0);
+}
+
 /** Redact the API key from a URL (or any message quoting one) for safe logging. */
 function redactUrl(url: string, apiKey: string): string {
   return apiKey ? url.split(apiKey).join('***') : url;
@@ -497,7 +514,7 @@ export class PolygonMassiveAdapter implements MarketDataProvider {
     const data = await this.fetchWithRetry<PolygonAggsResponse>(url);
     const bar = (data.results ?? []).find((b) => b && Number.isFinite(b.t) && Number.isFinite(b.c) && b.c >= 0);
     if (!bar) return null;
-    return { date: getEasternParts(new Date(bar.t)).date, close: bar.c };
+    return { date: getEasternParts(dailyBarStart(bar.t)).date, close: bar.c };
   }
 
   async getFundamentals(symbol: string): Promise<Fundamentals> {
@@ -725,9 +742,10 @@ export class PolygonMassiveAdapter implements MarketDataProvider {
   // Private helpers — mapping Polygon shapes -> provider-agnostic models
   // -----------------------------------------------------------------------
 
+  /** One daily bar, dated by its trading day. */
   private mapAggToOHLC(bar: PolygonAggBar): OHLC {
     return {
-      timestamp: safeTimestamp(bar.t),
+      timestamp: safeTimestamp(dailyBarStart(bar.t).getTime()),
       open: safeNumber(bar.o),
       high: safeNumber(bar.h),
       low: safeNumber(bar.l),
