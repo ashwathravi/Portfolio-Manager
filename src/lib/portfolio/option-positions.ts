@@ -18,9 +18,14 @@ export interface OptionContract {
     expiry: string;
 }
 
+/** A ticker as contracts name it, letters and digits only: BRK.B is BRKB. */
+function contractRoot(symbol: string): string {
+    return symbol.toUpperCase().replace(/[^A-Z0-9]/g, "");
+}
+
 /** Massive's ticker for a contract: O:AAPL270115C00250000 (strike × 1000, eight digits). */
 export function optionContractTicker({ underlying, contractType, strike, expiry }: OptionContract): string {
-    const root = underlying.toUpperCase().replace(/[^A-Z0-9]/g, "");
+    const root = contractRoot(underlying);
     const date = expiry.slice(2, 4) + expiry.slice(5, 7) + expiry.slice(8, 10);
     const strikeCode = String(Math.round(strike * 1000)).padStart(8, "0");
     return `O:${root}${date}${contractType === "call" ? "C" : "P"}${strikeCode}`;
@@ -216,4 +221,66 @@ export function toOptionRiskPosition(position: LoadedOptionPosition): OptionRisk
         account: position.account,
         ...(position.openedAt ? { openedAt: position.openedAt } : {}),
     };
+}
+
+/** Shares held of a ticker in one account, as the holdings list them. */
+export interface AccountShares {
+    portfolioId: string;
+    symbol: string;
+    quantity: number;
+}
+
+/**
+ * How many contracts of each written call the shares in its own account
+ * cover, by position id. Each share covers one contract only: the calls
+ * expiring first are covered first, and an expired one takes none. Shares in
+ * another account don't count, as a broker there couldn't deliver them.
+ */
+export function coveredCallContracts(
+    positions: readonly LoadedOptionPosition[],
+    shares: readonly AccountShares[],
+    asOf: Date = new Date(),
+): Map<string, number> {
+    const key = (portfolioId: string, symbol: string) => `${portfolioId}:${contractRoot(symbol)}`;
+    const free = new Map<string, number>();
+    for (const { portfolioId, symbol, quantity } of shares) {
+        if (!(quantity > 0)) continue;
+        free.set(key(portfolioId, symbol), (free.get(key(portfolioId, symbol)) ?? 0) + quantity);
+    }
+    const today = asOf.toISOString().slice(0, 10);
+    const covered = new Map<string, number>();
+    const written = positions
+        .filter((position) => position.quantity < 0 && position.contractType === "call" && position.expiry >= today)
+        .sort((a, b) => a.expiry.localeCompare(b.expiry) || a.strike - b.strike || a.id.localeCompare(b.id));
+    for (const position of written) {
+        const from = key(position.portfolioId, position.underlying);
+        const available = free.get(from) ?? 0;
+        const contracts = Math.min(-position.quantity, Math.floor(available / position.multiplier));
+        if (contracts <= 0) continue;
+        covered.set(position.id, contracts);
+        free.set(from, available - contracts * position.multiplier);
+    }
+    return covered;
+}
+
+/** Every position as the ledger and the risk policy read it, with the written calls the accounts' shares cover. */
+export function toOptionRiskPositions(
+    positions: readonly LoadedOptionPosition[],
+    shares: readonly AccountShares[],
+    asOf?: Date,
+): OptionRiskPosition[] {
+    const covered = coveredCallContracts(positions, shares, asOf);
+    return positions.map((position) => {
+        const coveredContracts = covered.get(position.id);
+        return { ...toOptionRiskPosition(position), ...(coveredContracts ? { coveredContracts } : {}) };
+    });
+}
+
+/** The shares each account holds, from the accounts as the portfolio queries return them. */
+export function accountShares(
+    accounts: readonly { id: string; holdings: readonly { symbol: string; quantity: string | number }[] }[],
+): AccountShares[] {
+    return accounts.flatMap((account) =>
+        account.holdings.map(({ symbol, quantity }) => ({ portfolioId: account.id, symbol, quantity: Number(quantity) || 0 })),
+    );
 }

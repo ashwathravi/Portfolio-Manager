@@ -9,7 +9,10 @@ import {
     isOptionStrike,
     optionContractTicker,
     parseOptionContract,
+    accountShares,
+    coveredCallContracts,
     toOptionRiskPosition,
+    toOptionRiskPositions,
     type LoadedOptionPosition,
 } from './option-positions';
 
@@ -142,30 +145,32 @@ describe('describeOptionMark', () => {
     });
 });
 
+const LOADED: LoadedOptionPosition = {
+    ...AAPL_CALL,
+    id: 'p1',
+    portfolioId: 'acct-1',
+    account: 'Brokerage',
+    contract: 'O:AAPL270115C00250000',
+    source: 'manual',
+    synced: false,
+    quantity: 3,
+    premium: 18.2,
+    multiplier: 100,
+    openedAt: '2026-02-01',
+    userMark: null,
+    userMarkDate: null,
+    institutionPrice: null,
+    institutionPriceDate: null,
+    thesisId: 'thesis-1',
+    thesisTitle: 'Services margin expansion',
+    expiryTest: 'Services re-rate earnings by 2027.',
+    exitRule: 'Exit if premium halves.',
+    mark: { source: 'close', price: 21.4, date: '2026-10-16' },
+    underlyingPrice: 231.5,
+};
+
 describe('toOptionRiskPosition', () => {
-    const loaded: LoadedOptionPosition = {
-        ...AAPL_CALL,
-        id: 'p1',
-        portfolioId: 'acct-1',
-        account: 'Brokerage',
-        contract: 'O:AAPL270115C00250000',
-        source: 'manual',
-        synced: false,
-        quantity: 3,
-        premium: 18.2,
-        multiplier: 100,
-        openedAt: '2026-02-01',
-        userMark: null,
-        userMarkDate: null,
-        institutionPrice: null,
-        institutionPriceDate: null,
-        thesisId: 'thesis-1',
-        thesisTitle: 'Services margin expansion',
-        expiryTest: 'Services re-rate earnings by 2027.',
-        exitRule: 'Exit if premium halves.',
-        mark: { source: 'close', price: 21.4, date: '2026-10-16' },
-        underlyingPrice: 231.5,
-    };
+    const loaded = LOADED;
 
     test('the ledger reads what was paid, the mark, the thesis and the rules', () => {
         assert.deepEqual(toOptionRiskPosition(loaded), {
@@ -194,5 +199,51 @@ describe('toOptionRiskPosition', () => {
         assert.equal(position.whatMustBeTrueByExpiry, undefined);
         assert.equal(position.plannedExitRule, undefined);
         assert.equal(position.underlyingPrice, undefined);
+    });
+});
+
+describe('coveredCallContracts', () => {
+    const asOf = new Date('2026-12-28T00:00:00Z');
+    const written = (id: string, fields: Partial<LoadedOptionPosition> = {}): LoadedOptionPosition => ({ ...LOADED, id, quantity: -1, ...fields });
+    const shares = (quantity: number, symbol = 'AAPL', portfolioId = 'acct-1') => ({ portfolioId, symbol, quantity });
+    const covered = (positions: LoadedOptionPosition[], held: ReturnType<typeof shares>[]) => Object.fromEntries(coveredCallContracts(positions, held, asOf));
+
+    test('whole contracts only: 100 shares each, added up across the lots of one account', () => {
+        assert.deepEqual(covered([written('c', { quantity: -3 })], [shares(150), shares(149)]), { c: 2 });
+        assert.deepEqual(covered([written('c')], [shares(99.9)]), {});
+        assert.deepEqual(covered([written('c')], [shares(5_000)]), { c: 1 });
+    });
+
+    test('shares in another account, or of another ticker, cover nothing', () => {
+        assert.deepEqual(covered([written('c')], [shares(100, 'AAPL', 'acct-2'), shares(100, 'MSFT')]), {});
+    });
+
+    test('each share covers one contract: the call expiring first is covered first', () => {
+        const later = written('later', { expiry: '2027-06-18' });
+        const sooner = written('sooner', { expiry: '2027-01-15' });
+        assert.deepEqual(covered([later, sooner], [shares(100)]), { sooner: 1 });
+        assert.deepEqual(covered([later, sooner], [shares(200)]), { sooner: 1, later: 1 });
+    });
+
+    test('an expired call takes no shares from a live one; one expiring today still does', () => {
+        const expired = written('expired', { expiry: '2026-12-18' });
+        assert.deepEqual(covered([expired, written('live')], [shares(100)]), { live: 1 });
+        assert.deepEqual(covered([written('today', { expiry: '2026-12-28' })], [shares(100)]), { today: 1 });
+    });
+
+    test('bought options and written puts are never covered by shares', () => {
+        assert.deepEqual(covered([{ ...LOADED, id: 'bought' }, written('put', { contractType: 'put' })], [shares(1_000)]), {});
+    });
+
+    test('a class share matches however its ticker is written, and an adjusted contract needs its own multiplier', () => {
+        assert.deepEqual(covered([written('b', { underlying: 'BRKB' })], [shares(100, 'BRK.B')]), { b: 1 });
+        assert.deepEqual(covered([written('adj', { multiplier: 150 })], [shares(149)]), {});
+    });
+
+    test('the risk policy reads what is covered, from the accounts as stored', () => {
+        const accounts = [{ id: 'acct-1', holdings: [{ symbol: 'aapl', quantity: '100.0000' }] }];
+        const [call, bought] = toOptionRiskPositions([written('c', { quantity: -2 }), LOADED], accountShares(accounts), asOf);
+        assert.equal(call.coveredContracts, 1);
+        assert.equal('coveredContracts' in bought, false);
     });
 });

@@ -25,6 +25,12 @@ export interface OptionRiskPosition {
     currentPremium: number;
     underlyingPrice?: number;
     contractMultiplier?: number;
+    /**
+     * Of a written call, how many contracts shares held in the same account
+     * cover (coveredCallContracts). Those could be delivered if the call is
+     * exercised, so writing them adds no loss without a limit.
+     */
+    coveredContracts?: number;
     linkedThesisId?: string;
     thesisTitle?: string;
     whatMustBeTrueByExpiry?: string;
@@ -391,9 +397,23 @@ export function optionPolicyHoldings(positions: readonly OptionRiskPosition[], e
         .filter((holding) => holding.marketValue > 0);
 }
 
-export function optionPremiumAtRisk(position: Pick<OptionRiskPosition, "quantity" | "premiumPaid" | "contractMultiplier">): number {
+/**
+ * How many of a written position's contracts no shares cover; 0 for a bought
+ * one, which needs none.
+ */
+export function uncoveredContracts(position: Pick<OptionRiskPosition, "quantity" | "coveredContracts">): number {
+    if (!(position.quantity < 0)) return 0;
+    return Math.max(0, safeQuantity(position.quantity) - safeQuantity(position.coveredContracts ?? 0));
+}
+
+/**
+ * The premium a position puts at risk: what was paid for a bought one, and
+ * the premium of a written one's uncovered contracts. A covered call's was
+ * received, and the shares behind it are counted as holdings already.
+ */
+export function optionPremiumAtRisk(position: Pick<OptionRiskPosition, "quantity" | "premiumPaid" | "contractMultiplier" | "coveredContracts">): number {
     return roundMoney(
-        Math.abs(safeQuantity(position.quantity)) *
+        (position.quantity < 0 ? uncoveredContracts(position) : safeQuantity(position.quantity)) *
         safeMultiplier(position.contractMultiplier) *
         safeMoney(position.premiumPaid),
     );
@@ -455,11 +475,15 @@ function buildRowIssues({
     policy: OptionsRiskPolicy;
 }): OptionPolicyIssue[] {
     const issues: OptionPolicyIssue[] = [];
-    if (position.quantity < 0) {
+    const uncovered = uncoveredContracts(position);
+    if (uncovered > 0) {
+        const written = safeQuantity(position.quantity);
         issues.push({
             code: "short_option",
             severity: "breached",
-            message: "Short option max loss is not bounded in v1.",
+            message: uncovered < written
+                ? `Shares in the account cover only ${written - uncovered} of ${written} written contracts.`
+                : "Short option max loss is not bounded in v1.",
         });
     }
     if (daysToExpiry < 0) {

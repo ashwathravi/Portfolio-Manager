@@ -239,6 +239,29 @@ test.describe('Holdings › LEAPS ledger from your option positions', () => {
         await expect(row).toContainText('3 long CALL contracts · Main Portfolio');
     });
 
+    test("a call the account's own shares cover isn't a breach; one without shares is", async ({ page }) => {
+        await openImport(page, [
+            '"Symbol","Description","Quantity","Cost Basis","Security Type"',
+            '"KO","COCA COLA CO","100","$6,000.00","Equity"',
+            '"KO 01/21/2028 80.00 C","CALL COCA COLA CO $80 EXP 01/21/28","-1","-$200.00","Option"',
+            '"PEP 01/21/2028 200.00 C","CALL PEPSICO INC $200 EXP 01/21/28","-1","-$200.00","Option"',
+        ].join('\n'));
+        await expect(page.getByTestId('import-preview')).toContainText('1 position and 2 option positions ready');
+        await page.getByTestId('import-dialog').getByRole('combobox').selectOption({ label: 'Main Portfolio' });
+        await page.getByRole('button', { name: 'Import 3 positions' }).click();
+        await expect(page.getByText('Option positions: 2 new, 0 updated.', { exact: false })).toBeVisible();
+
+        const rows = page.getByTestId('options-risk-ledger').getByTestId('options-risk-row');
+        const covered = rows.filter({ hasText: 'KO 2028-01-21 80C' });
+        await expect(covered).toContainText('1 short CALL contract · Main Portfolio');
+        await expect(covered.getByTestId('option-covered')).toContainText('covered by your shares');
+        // Still without a thesis or an exit rule, which the policy asks for.
+        await expect(covered).toHaveAttribute('data-status', 'missing_data');
+        const uncovered = rows.filter({ hasText: 'PEP 2028-01-21 200C' });
+        await expect(uncovered.getByTestId('option-covered')).toHaveCount(0);
+        await expect(uncovered).toHaveAttribute('data-status', 'breached');
+    });
+
     test('the API changes only your own option positions', async ({ page, playwright }) => {
         const created = await page.request.post('/api/portfolios', { data: { name: 'Options account' } });
         expect(created.status()).toBe(201);

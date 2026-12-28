@@ -16,7 +16,7 @@ import { loadSecurityProfiles, type SecurityProfile } from "@/lib/markets/securi
 import { loggableError } from "@/lib/observability/loggable-error";
 import { buildDashboardPortfoliosQuery, buildUserTransactionsQuery } from "@/lib/portfolio-repository";
 import { toActivityRows, type ActivityRow } from "@/lib/portfolio/activity";
-import { toOptionRiskPosition } from "@/lib/portfolio/option-positions";
+import { accountShares, toOptionRiskPositions } from "@/lib/portfolio/option-positions";
 import { loadOptionPositions } from "@/lib/portfolio/option-positions-store";
 import { isSeedThesis } from "@/lib/research/thesis";
 import { loadQuotes } from "@/lib/services/market-data-service";
@@ -84,7 +84,7 @@ export async function loadPolicyData(userId: string, now: Date = new Date()): Pr
             profiles,
             activity,
             theses: policyTheses,
-            options: options.map(toOptionRiskPosition),
+            options: toOptionRiskPositions(options, accountShares(accounts), now),
             asOf: now,
         }),
         activity,

@@ -11,7 +11,8 @@ import {
 import {
     describeOptionContract,
     describeOptionMark,
-    toOptionRiskPosition,
+    toOptionRiskPositions,
+    type AccountShares,
     type LoadedOptionPosition,
 } from "@/lib/portfolio/option-positions";
 import { useSettingsStore } from "@/lib/stores/settingsStore";
@@ -20,6 +21,8 @@ import { OptionPositionDialog, type OptionAccountOption, type OptionThesisOption
 export interface OptionsRiskLedgerCardProps {
     /** The user's option positions (launch item i63). */
     positions: readonly LoadedOptionPosition[];
+    /** The shares each account holds: a written call they cover isn't a breach. */
+    shares: readonly AccountShares[];
     totalPortfolioValue: number;
     liquidNetWorth?: number;
     /** The user's accounts, for adding and moving positions. */
@@ -37,6 +40,7 @@ const STATUS_LABELS: Record<OptionRiskStatus, string> = {
 
 export function OptionsRiskLedgerCard({
     positions,
+    shares,
     totalPortfolioValue,
     liquidNetWorth,
     accounts,
@@ -50,12 +54,12 @@ export function OptionsRiskLedgerCard({
     const ledger = useMemo(
         () =>
             computeOptionRiskLedger({
-                positions: positions.map(toOptionRiskPosition),
+                positions: toOptionRiskPositions(positions, shares),
                 totalPortfolioValue,
                 liquidNetWorth,
                 policy: optionsRiskPolicy,
             }),
-        [positions, totalPortfolioValue, liquidNetWorth, optionsRiskPolicy],
+        [positions, shares, totalPortfolioValue, liquidNetWorth, optionsRiskPolicy],
     );
     const byId = useMemo(() => new Map(positions.map((p) => [p.id, p])), [positions]);
 
@@ -171,6 +175,13 @@ export function OptionsRiskLedgerCard({
                                                     {Math.abs(row.quantity)} {row.direction} {row.contractType.toUpperCase()}
                                                     {Math.abs(row.quantity) === 1 ? " contract" : " contracts"} · {position.account}
                                                     {position.synced && <span data-testid="option-synced"> · from your linked account</span>}
+                                                    {row.coveredContracts ? (
+                                                        <span data-testid="option-covered">
+                                                            {" "}· {row.coveredContracts === Math.abs(row.quantity)
+                                                                ? "covered by your shares"
+                                                                : `${row.coveredContracts} covered by your shares`}
+                                                        </span>
+                                                    ) : null}
                                                 </span>
                                             </div>
                                         </td>

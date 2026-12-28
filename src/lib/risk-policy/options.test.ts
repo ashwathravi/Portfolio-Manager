@@ -87,6 +87,36 @@ describe("computeOptionRiskLedger", () => {
         assert.ok(ledger.rows[0].issues.some((issue) => issue.code === "missing_thesis"));
     });
 
+    test("a call the account's shares cover isn't a breach, and its premium isn't at risk", () => {
+        // $54,600 received on a $500,000 portfolio: far over every premium cap, were it at risk.
+        const covered = { ...AAPL_CALL, quantity: -30, coveredContracts: 30 };
+        const ledger = computeOptionRiskLedger({ positions: [covered], totalPortfolioValue: 500_000, liquidNetWorth: 500_000, asOf: "2026-05-15" });
+        assert.equal(ledger.status, "inside");
+        assert.deepEqual(ledger.rows[0].issues, []);
+        assert.equal(ledger.totalPremiumAtRisk, 0);
+        assert.equal(ledger.underlyingExposures[0].status, "inside");
+        // It is still a written call, valued at what buying it back would cost.
+        assert.equal(ledger.rows[0].direction, "short");
+        assert.equal(ledger.totalCurrentValue, 43_500);
+    });
+
+    test("the other rules still hold for a covered call", () => {
+        const covered = { ...AAPL_CALL, quantity: -1, coveredContracts: 1, linkedThesisId: undefined, expiry: "2026-06-15" };
+        const [row] = computeOptionRiskLedger({ positions: [covered], totalPortfolioValue: 500_000, asOf: "2026-05-15" }).rows;
+        assert.deepEqual(row.issues.map((issue) => issue.code), ["near_expiry", "missing_thesis"]);
+    });
+
+    test("a written option without shares behind it, or only some, is a breach", () => {
+        const check = (position: OptionRiskPosition) => computeOptionRiskLedger({ positions: [position], totalPortfolioValue: 500_000, asOf: "2026-05-15" });
+        const naked = check({ ...AAPL_CALL, quantity: -3 });
+        assert.equal(naked.status, "breached");
+        assert.equal(naked.totalPremiumAtRisk, 5_460);
+        const partly = check({ ...AAPL_CALL, quantity: -3, coveredContracts: 2 });
+        assert.equal(partly.status, "breached");
+        assert.equal(partly.totalPremiumAtRisk, 1_820);
+        assert.equal(partly.rows[0].issues[0].message, "Shares in the account cover only 2 of 3 written contracts.");
+    });
+
     test("detects expiry clusters and per-underlying concentration", () => {
         const ledger = computeOptionRiskLedger({
             positions: [
