@@ -87,3 +87,34 @@ test.describe('Login — design review fixes', () => {
     await expect(page.getByText(/`AUTH_SECRET`/)).toHaveCount(0);
   });
 });
+
+test.describe('Login — a page from before a deploy', () => {
+  test('reloads itself once, then says to reload', async ({ context, page }) => {
+    await context.clearCookies();
+    // The server refuses an action ID it doesn't have, as it does the ID of
+    // an earlier build, so sign-in never starts and Google is never asked.
+    let staleClicks = 0;
+    await page.route('**/login', async (route) => {
+      const headers = route.request().headers();
+      if (!headers['next-action']) return route.continue();
+      staleClicks += 1;
+      await route.continue({ headers: { ...headers, 'next-action': `40${'0'.repeat(40)}` } });
+    });
+    await page.goto('/login');
+    const signIn = page.getByRole('button', { name: /Continue with Google/ });
+    test.skip(await signIn.isDisabled(), 'Sign-in is only set up with database sessions.');
+
+    const reloaded = page.waitForEvent('load');
+    await signIn.click();
+    await reloaded;
+    await expect(signIn).toBeVisible();
+    await expect(page.getByText('Atlas was updated')).toHaveCount(0);
+
+    // Still refused straight after the reload: no second one by itself.
+    await signIn.click();
+    await expect(page.getByRole('heading', { name: 'Atlas was updated' })).toBeVisible();
+    expect(staleClicks).toBe(2);
+    await page.getByRole('button', { name: 'Reload' }).click();
+    await expect(signIn).toBeVisible();
+  });
+});
