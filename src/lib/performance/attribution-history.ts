@@ -4,8 +4,8 @@
  *
  * Portfolio side. A step runs from one snapshot date to the next, like a
  * Returns step (holdings-returns.ts): positions held at the first close,
- * grouped into segments (sectors from the securities master, or asset
- * classes), each segment's weight its share of the accounts' value and its
+ * grouped into segments (sectors from the securities master, or the
+ * index's where they differ, or asset classes), each segment's weight its share of the accounts' value and its
  * return its positions' close-to-close change. Cash is a segment of its own
  * that earns nothing. So the portfolio's step return is the Returns page's.
  *
@@ -70,15 +70,43 @@ const ASSET_CLASS_SEGMENT_OF: Record<AssetClass, string> = {
     Other: "other",
 };
 
+/**
+ * S&P 500 companies whose industry code (SIC, which the securities master's
+ * sector comes from) puts them in another sector than the index does. The
+ * benchmark's sector ETFs hold them where the index has them, so attribution
+ * does too: otherwise Alphabet's gain is compared with XLK while it is in XLC.
+ */
+const INDEX_SECTOR_OF: Readonly<Record<string, Sector>> = {
+    GOOG: "Communication",
+    GOOGL: "Communication",
+    META: "Communication",
+    MA: "Finance",
+    V: "Finance",
+    PYPL: "Finance",
+    SPGI: "Finance",
+    MCO: "Finance",
+    FICO: "Tech",
+    TMO: "Healthcare",
+};
+
 /** A held symbol's segment on each basis. */
 export interface SymbolSegments {
     sector: string;
     assetClass: string;
 }
 
-/** Segments from a stored profile (sector, security type), or the fallback sector. */
-export function symbolSegments(profile: { sector: string | null; type: string | null } | undefined, fallbackSector: Sector): SymbolSegments {
-    const sector = profile?.sector && isSector(profile.sector) ? profile.sector : fallbackSector;
+/**
+ * `symbol`'s segments: the index's sector where its industry code differs
+ * (INDEX_SECTOR_OF), else the stored profile's, else the fallback; and the
+ * asset class of the profile's security type.
+ */
+export function symbolSegments(
+    symbol: string,
+    profile: { sector: string | null; type: string | null } | undefined,
+    fallbackSector: Sector,
+): SymbolSegments {
+    const sector = INDEX_SECTOR_OF[symbol.toUpperCase()]
+        ?? (profile?.sector && isSector(profile.sector) ? profile.sector : fallbackSector);
     return {
         sector: SECTOR_SEGMENT_OF[sector],
         assetClass: ASSET_CLASS_SEGMENT_OF[assetClassFor(profile?.type)],

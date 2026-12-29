@@ -100,7 +100,7 @@ export async function buildAttributionHistory(
         for (const [symbol, series] of manualCloses(positions)) closes.set(symbol, series);
         const spyDates = (closes.get(BENCHMARK_ETF) ?? []).map((c) => c.date).filter((date) => date >= lookback);
         benchmark = estimateBenchmarkWeights(spyDates, closes);
-        const segmentsOf = (symbol: string) => symbolSegments(profiles.get(symbol.toUpperCase()), sectorFor(symbol));
+        const segmentsOf = (symbol: string) => symbolSegments(symbol, profiles.get(symbol.toUpperCase()), sectorFor(symbol));
         for (let i = 1; i < dates.length; i++) {
             const segments = stepSegments(byDate.get(dates[i - 1]) ?? [], dates[i], closes, segmentsOf);
             if (!segments) continue;

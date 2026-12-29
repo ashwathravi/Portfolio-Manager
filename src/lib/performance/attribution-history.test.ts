@@ -115,10 +115,19 @@ const segmentsOf = (symbol: string) => SEGMENTS_OF[symbol] ?? { sector: "other",
 
 describe("symbolSegments", () => {
     test("the stored sector and type, or the fallback sector", () => {
-        assert.deepEqual(symbolSegments({ sector: "Tech", type: "CS" }, "Other"), { sector: "technology", assetClass: "stock" });
-        assert.deepEqual(symbolSegments({ sector: "Auto", type: "CS" }, "Other"), { sector: "consumer", assetClass: "stock" });
-        assert.deepEqual(symbolSegments({ sector: "Bonds", type: "ETF" }, "Other"), { sector: "other", assetClass: "fund" });
-        assert.deepEqual(symbolSegments(undefined, "Finance"), { sector: "financials", assetClass: "other" });
+        assert.deepEqual(symbolSegments("MSFT", { sector: "Tech", type: "CS" }, "Other"), { sector: "technology", assetClass: "stock" });
+        assert.deepEqual(symbolSegments("TSLA", { sector: "Auto", type: "CS" }, "Other"), { sector: "consumer", assetClass: "stock" });
+        assert.deepEqual(symbolSegments("BND", { sector: "Bonds", type: "ETF" }, "Other"), { sector: "other", assetClass: "fund" });
+        assert.deepEqual(symbolSegments("JPM", undefined, "Finance"), { sector: "financials", assetClass: "other" });
+    });
+
+    test("where the index has a company in another sector than its industry code, the index's", () => {
+        const alphabet = { sector: "Tech", type: "CS" };
+        assert.deepEqual(symbolSegments("GOOG", alphabet, "Tech"), { sector: "communication", assetClass: "stock" });
+        assert.deepEqual(symbolSegments("googl", undefined, "Tech"), { sector: "communication", assetClass: "other" });
+        assert.equal(symbolSegments("MA", { sector: "Industrials", type: "CS" }, "Finance").sector, "financials");
+        assert.equal(symbolSegments("FICO", { sector: "Industrials", type: "CS" }, "Other").sector, "technology");
+        assert.equal(symbolSegments("TMO", { sector: "Tech", type: "CS" }, "Other").sector, "healthcare");
     });
 });
 
