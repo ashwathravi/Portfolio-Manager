@@ -233,6 +233,20 @@ test.describe('Performance — the way to your own data without bank linking (x3
     });
 });
 
+test.describe('Performance — empty tabs for someone whose accounts are in', () => {
+    test('regression: with accounts but no history, the way on is those accounts, not connecting or adding one', async ({ context, page }) => {
+        const userId = await signInAsNewUser(context, { firstSignIn: true });
+        test.skip(!userId, 'needs a database');
+        await gotoAppPage(page, '/portfolios/accounts');
+        const created = await page.request.post('/api/portfolios', { data: { name: 'Sample Brokerage' } });
+        expect(created.ok(), await created.text()).toBe(true);
+        await gotoAppPage(page, '/performance');
+        const empty = page.getByTestId('sample-empty-state');
+        await expect(empty.getByRole('link', { name: 'View your accounts' })).toHaveAttribute('href', '/portfolios/accounts');
+        await expect(empty.getByRole('link', { name: /Connect|Add an account/ })).toHaveCount(0);
+    });
+});
+
 test.describe('Performance › Attribution', () => {
     // A fresh copy of user A has none of A's history, so it sees the example breakdown.
     test.beforeEach(async ({ context, page }) => {

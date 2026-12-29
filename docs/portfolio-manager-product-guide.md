@@ -187,7 +187,7 @@ What to review:
 
 - Net worth (once you add other assets and debts on Accounts), portfolio value and daily movement, which is a share of the portfolio value, not of the net worth.
 - Allocation.
-- Top holdings, by value: positions and holdings valued by hand together, each marked Valued by hand where it is.
+- Top holdings, by value: positions and holdings valued by hand together, each marked Valued by hand where it is. A position nothing has priced yet counts at cost, with no return shown.
 - Recent activity.
 - Alpha Radar signal card.
 - Risk Policy Dashboard card.

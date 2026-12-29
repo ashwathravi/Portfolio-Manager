@@ -18,6 +18,14 @@ export interface AddAccountsLink {
 export const CONNECT_ACCOUNT_LINK: AddAccountsLink = { href: "/settings#accounts", label: "Connect an account" };
 export const ADD_ACCOUNT_LINK: AddAccountsLink = { href: "/portfolios/accounts", label: "Add an account" };
 
+/** For someone whose accounts are already in: asking them to add one reads as if none were. */
+export const VIEW_ACCOUNTS_LINK: AddAccountsLink = { href: "/portfolios/accounts", label: "View your accounts" };
+
+/** An empty screen's way on, by how many accounts the user has; null (not known) counts as none. */
+export function emptyStateLink(bankLinking: boolean, accountCount: number | null): AddAccountsLink {
+    return accountCount ? VIEW_ACCOUNTS_LINK : addAccountsLink(bankLinking);
+}
+
 export function addAccountsLink(bankLinking: boolean): AddAccountsLink {
     return bankLinking ? CONNECT_ACCOUNT_LINK : ADD_ACCOUNT_LINK;
 }

@@ -1,7 +1,7 @@
 import { test, expect, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import { userKey } from './helpers/storage';
 import { gotoAppPage } from './helpers/app';
-import { databaseAuthEnabled, signInAsFreshUser } from './helpers/users';
+import { databaseAuthEnabled, signInAsFreshUser, signInAsNewUser } from './helpers/users';
 
 /**
  * AR-115 — Ask Ledger (NL queries with tool-calling), answered from the
@@ -169,6 +169,15 @@ test.describe('Ask Ledger — dedicated /ask page', () => {
         // The empty state's worked example is labelled as one.
         await expect(page.getByTestId('ask-example')).toContainText('Example');
         await expect(sheet.getByTestId('ask-note')).toHaveText('Answers are information, not investment advice.');
+    });
+
+    test('regression: with example data off, the worked example and its made-up figure are gone', async ({ context, page }) => {
+        const userId = await signInAsNewUser(context, { firstSignIn: true });
+        test.skip(!userId, 'needs a database');
+        await gotoAppPage(page, '/ask');
+        await expect(page.getByTestId('ask-empty')).toBeVisible();
+        await expect(page.getByTestId('ask-example')).toHaveCount(0);
+        await expect(page.getByTestId('ask-sheet')).not.toContainText('87.2%');
     });
 
     test('the note says so when Claude writes the answers (launch item i59)', async ({ page }) => {

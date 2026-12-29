@@ -56,6 +56,15 @@ describe('topHoldings', () => {
         ]);
     });
 
+    test('regression: a holding nothing has priced counts at cost, not as $0', () => {
+        const unpriced: TopHoldingsRow = { ...ticker('SAMP', 100, 0, 30), marketValue: 3_000 };
+        const { lines } = topHoldings([ticker('AAPL', 10, 100), unpriced], [], noQuotes, 6);
+        assert.deepEqual(lines.map((l) => [l.symbol, l.marketValue, l.totalReturnPercent, l.allocationPercent]), [
+            ['SAMP', 3_000, null, 75],
+            ['AAPL', 1_000, 0, 25],
+        ]);
+    });
+
     test('nothing held is an empty list', () => {
         assert.deepEqual(topHoldings([], [], noQuotes, 6), { lines: [], total: 0 });
     });
